@@ -150,3 +150,6 @@ import SocrateAI.ModularForms.EtaLigozatGeneral
 -- own `etaQuotientModularForm` supplies the transformation law -- and even there Ligozat's
 -- condition (iii) (`hbd`) stays a hypothesis.  Odd weight is VACUOUS (FRK-24) and said so.
 import SocrateAI.ModularForms.FrickeEigenspace
+
+-- Multiscale Biology & Organon Biosymbolicum Bridge (pure Lean 4 core)
+import SocrateAI.Biology.DiscreteRicciAndDualScale

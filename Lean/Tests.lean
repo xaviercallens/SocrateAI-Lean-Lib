@@ -24,3 +24,4 @@ import Tests.TestAlienMath
 -- Lean/SocrateAI/Quarantine/TestExtremalLevel12Refuted.lean and is deliberately not imported here.
 import Tests.TestPoincare
 import Tests.TestTierCalculus
+import Tests.TestBiology
