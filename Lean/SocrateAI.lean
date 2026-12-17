@@ -15,6 +15,7 @@ import SocrateAI.Core.References
 import SocrateAI.Duality.DualScale
 import SocrateAI.Duality.T_Duality
 import SocrateAI.Duality.EffectiveScale
+import SocrateAI.Duality.BuscherInvolutionExact
 
 -- K3 Surface Geometry
 import SocrateAI.K3.K3Surfaces
