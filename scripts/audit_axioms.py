@@ -169,8 +169,14 @@ class LeanAxiomAuditor:
                         axioms = [item["full_name"]]
                         status = "QUARANTINED_PHYSICS_POSTULATE" if item.get("is_quarantine_expected") else "ILLEGAL_AXIOM_LEAK"
                     else:
+                        # The kernel said nothing about this declaration: the module did not
+                        # elaborate, the name did not resolve, or lake itself failed. That is an
+                        # absence of evidence, and it used to be recorded as COMPUTATIONAL_ZERO_AXIOMS
+                        # and counted as a pass. A silent `lake` therefore produced a full report
+                        # claiming zero axioms everywhere and zero leaks. Fail closed instead, as the
+                        # absence rule requires: never report clean when nothing was checked.
                         axioms = []
-                        status = "COMPUTATIONAL_ZERO_AXIOMS"
+                        status = "NOT_AUDITED"
 
                 is_valid = status in ["COMPUTATIONAL_ZERO_AXIOMS", "STANDARD_LEAN_LOGIC", "QUARANTINED_PHYSICS_POSTULATE"]
 
@@ -267,6 +273,12 @@ def main():
             json.dump(results, f, indent=2)
         print(f"[+] Wrote JSON audit data to: {json_path}")
 
+    not_audited = [r for r in results if r["status"] == "NOT_AUDITED"]
+    if not_audited:
+        print(f"\n⚠️  NOT AUDITED: the kernel returned no verdict for {len(not_audited)} of "
+              f"{len(results)} declarations (e.g. {not_audited[0]['full_name']}).")
+        print("   Build the library first; a report written now understates what is unproven.")
+
     pure_zero = sum(1 for r in results if r["status"] == "COMPUTATIONAL_ZERO_AXIOMS")
     standard_logic = sum(1 for r in results if r["status"] == "STANDARD_LEAN_LOGIC")
     quarantine_count = sum(1 for r in results if r["status"] == "QUARANTINED_PHYSICS_POSTULATE")
@@ -289,6 +301,10 @@ def main():
             sys.exit(1)
     else:
         print("\n✅ PASSED: 100% adherence to Tao Axiom Quarantine standards! Zero unquarantined leaks.")
+
+    if not_audited and args.strict:
+        print(f"\n❌ FAILED: {len(not_audited)} declarations were never checked by the kernel.")
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()
