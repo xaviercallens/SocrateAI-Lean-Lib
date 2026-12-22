@@ -50,12 +50,13 @@ echo ""
 
 # ─── Step 3: Sorry-Free Check ────────────────────────────────────
 echo "── Step 3/5: Checking for sorry usage outside Generated/..."
+# Match a `sorry` that stands as a proof, not the word in prose. The previous filter excluded
+# `-- ...sorry` line comments but not `/-- ... -/` docstrings, so it reported 97 lines of which 4
+# were real, and the signal was lost in the noise. `Quarantine/` is excluded alongside `Generated/`:
+# the repository has that directory for refuted material, and a `sorry` there is the point of it.
 SORRY_HITS=$(grep -rn '\bsorry\b' Lean/SocrateAI/ --include="*.lean" \
-  | grep -v 'Generated/' \
-  | grep -v 'sorry-free' \
-  | grep -v 'no sorry' \
-  | grep -v 'without sorry' \
-  | grep -v -e '-- .*sorry' \
+  | grep -vE '/(Generated|Quarantine)/' \
+  | grep -E '^[^:]+:[0-9]+:[[:space:]]*(sorry|.*:=[[:space:]]*sorry)[[:space:]]*$' \
   || true)
 
 if [ -z "$SORRY_HITS" ]; then
@@ -75,10 +76,13 @@ AXIOM_HITS=$(grep -rn '^\s*axiom ' Lean/SocrateAI/ --include="*.lean" \
 if [ -z "$AXIOM_HITS" ]; then
   pass "All axiom declarations are in Generated/ (quarantined)"
 else
-  warn "axiom declarations found outside Generated/ (verify they are intentional):"
+  # This used to warn and then do PASS=$((PASS + 1)): a breach of the quarantine counted as a pass,
+  # so the one step named for the quarantine was the one step that could not report it. The step's
+  # own pass message says every axiom belongs in Generated/, so say it here too. If some axiom
+  # outside Generated/ is ever intentional, add an allowlist file and skip the listed paths —
+  # do not turn the finding back into a pass.
+  fail "axiom declarations outside Generated/ (quarantine breached):"
   echo "$AXIOM_HITS"
-  # Not a failure — axioms in quarantine sections are acceptable
-  PASS=$((PASS + 1))
 fi
 echo ""
 
@@ -109,7 +113,12 @@ for THM in \
   "SocrateAI.ModularForms.PoincareUpperHalfPlane.mobius_preserves_uhp" \
 ; do
   echo "   #print axioms $THM"
-  lake env lean --run <(echo -e "import SocrateAI\n#print axioms $THM") 2>&1 | grep -v "^$" | head -5 || true
+  # `|| true` used to swallow everything here, so a spot-check that could not even run looked the
+  # same as one that printed a clean footprint. A crash is now reported; the footprint itself is
+  # still for a human to read, which is what "spot-check" means.
+  if ! lake env lean --run <(echo -e "import SocrateAI\n#print axioms $THM") 2>&1 | grep -v "^$" | head -5; then
+    warn "spot-check could not run for $THM"
+  fi
 done
 echo ""
 
