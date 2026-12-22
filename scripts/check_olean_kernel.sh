@@ -27,11 +27,20 @@ echo "[*] Scanning compiled .olean binaries in .lake/build/lib..."
 OLEAN_COUNT=$(find .lake/build/lib -name "*.olean" | wc -l)
 echo "[+] Found ${OLEAN_COUNT} compiled .olean binaries."
 
+# Never report clean on nothing. With an empty build directory this script used to find zero
+# binaries and still finish with "0 corruption, 0 memory faults".
+if [ "${OLEAN_COUNT}" -eq 0 ]; then
+    echo "❌ No .olean binaries found: nothing was verified. Build the library first." >&2
+    exit 1
+fi
+
 # 2. Check for optional external lean4checker if installed
+CHECK_PERFORMED="imported cleanly through a pristine kernel (not an olean integrity replay)"
 if command -v lean4checker >/dev/null 2>&1; then
     echo "[*] Invoking external 'lean4checker' (official community tool)..."
     lean4checker
     echo "✅ lean4checker passed successfully!"
+    CHECK_PERFORMED="replayed through lean4checker"
 else
     echo "[*] 'lean4checker' binary not in PATH. Running native Lean 4 kernel import check..."
     
@@ -45,5 +54,7 @@ fi
 
 echo ""
 echo "══════════════════════════════════════════════════════════════════"
-echo "✅ Lean 4 kernel olean check passed: 0 corruption, 0 memory faults"
+# Say what was actually done. Without lean4checker this is an import, which does not replay the
+# environment through the kernel and so cannot speak about corruption or memory faults.
+echo "✅ ${OLEAN_COUNT} .olean binaries: ${CHECK_PERFORMED}"
 echo "══════════════════════════════════════════════════════════════════"
